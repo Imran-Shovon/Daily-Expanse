@@ -23,6 +23,7 @@ import type {
   SavingsSummary,
   SpendingTrends,
   Transaction,
+  TransactionList,
   TransactionReport,
   TransactionType,
   User,
@@ -114,7 +115,7 @@ export interface TransactionFilters {
 
 export const transactionsApi = {
   list: (filters: TransactionFilters) =>
-    api<Paginated<Transaction>>('/transactions', { query: filters as Record<string, QueryValue> }),
+    api<TransactionList>('/transactions', { query: filters as Record<string, QueryValue> }),
   get: (id: string) => api<Transaction>(`/transactions/${encodeURIComponent(id)}`),
   create: (body: TransactionInput) => api<Transaction>('/transactions', { method: 'POST', body }),
   update: (id: string, body: Partial<TransactionInput>) =>

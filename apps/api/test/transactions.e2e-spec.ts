@@ -232,6 +232,38 @@ describe('Transactions & categories (e2e)', () => {
       await http.get(`${API}/transactions?pageSize=500`).set(user.auth).expect(400);
     });
 
+    it('returns totals for every matching transaction, not just the current page', async () => {
+      const all = await http
+        .get(`${API}/transactions?pageSize=2&page=1`)
+        .set(user.auth)
+        .expect(200);
+      expect(all.body.totals).toEqual({
+        income: '3000.00',
+        expenses: '127.85',
+        net: '2872.15',
+        incomeCount: 1,
+        expenseCount: 4,
+      });
+
+      const filtered = await http
+        .get(`${API}/transactions?type=EXPENSE&from=2026-10-01&to=2026-10-31`)
+        .set(user.auth)
+        .expect(200);
+      expect(filtered.body.totals).toEqual({
+        income: '0.00',
+        expenses: '109.60',
+        net: '-109.60',
+        incomeCount: 0,
+        expenseCount: 2,
+      });
+
+      const none = await http
+        .get(`${API}/transactions?search=no-such-thing`)
+        .set(user.auth)
+        .expect(200);
+      expect(none.body.totals).toMatchObject({ income: '0.00', expenses: '0.00', net: '0.00' });
+    });
+
     it('filters by inclusive date range boundaries', async () => {
       const res = await http
         .get(`${API}/transactions?from=2026-10-01&to=2026-10-31`)

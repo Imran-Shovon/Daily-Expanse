@@ -1,4 +1,4 @@
-import type { Paginated, Transaction } from '@expense/shared';
+import type { Transaction, TransactionList } from '@expense/shared';
 import {
   Body,
   Controller,
@@ -27,11 +27,13 @@ export class TransactionsController {
   constructor(private readonly transactions: TransactionsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Search, filter, sort and paginate transactions' })
+  @ApiOperation({
+    summary: 'Search, filter, sort and paginate transactions, with totals for all matches',
+  })
   list(
     @CurrentUserId() userId: string,
     @Query() query: ListTransactionsQueryDto,
-  ): Promise<Paginated<Transaction>> {
+  ): Promise<TransactionList> {
     return this.transactions.list(userId, query);
   }
 

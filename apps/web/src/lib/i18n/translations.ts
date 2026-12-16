@@ -750,4 +750,7 @@ export const bangla: Record<string, string> = {
   'Occurrence not found': 'এই লেনদেনটি পাওয়া যায়নি',
   'This occurrence has already been approved or skipped':
     'এটি আগেই অনুমোদন করা বা বাদ দেওয়া হয়েছে',
+  Totals: 'মোট হিসাব',
+  'Total for these filters': 'এই ফিল্টারের মোট',
+  'Total for all transactions': 'সব লেনদেনের মোট',
 };

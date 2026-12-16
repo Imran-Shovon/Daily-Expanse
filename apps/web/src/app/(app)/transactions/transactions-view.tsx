@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/states';
 import { useQuickAdd } from '@/components/transactions/transaction-dialog';
 import { TransactionTable, type SortState } from '@/components/transactions/transaction-table';
+import { TransactionTotals } from '@/components/transactions/transaction-totals';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -258,6 +259,14 @@ export function TransactionsView() {
               <TransactionTable transactions={data.data} sort={sort} onSort={setSort} />
             </div>
           )
+        )}
+
+        {data && data.meta.total > 0 && (
+          <TransactionTotals
+            totals={data.totals}
+            type={type === ALL ? undefined : type}
+            filtered={hasFilters}
+          />
         )}
 
         {data && data.meta.total > 0 && (

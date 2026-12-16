@@ -1,8 +1,13 @@
-import type { Paginated, Transaction as TransactionDto } from '@expense/shared';
+import type {
+  Transaction as TransactionDto,
+  TransactionList,
+  TransactionTotals,
+} from '@expense/shared';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CategoriesService } from '../categories/categories.service';
 import { paginationMeta } from '../common/dto/pagination.dto';
+import { toDecimal, toMoney } from '../common/finance/money';
 import { toTransactionDto } from '../common/mappers';
 import { DateRangeError, resolveDateRange } from '../common/utils/date-range';
 import { toDbDate } from '../common/utils/plain-date';
@@ -18,6 +23,27 @@ export type TransactionFilters = Omit<
   ListTransactionsQueryDto,
   'page' | 'pageSize' | 'sortBy' | 'sortOrder'
 >;
+
+type TypeSum = {
+  type: 'INCOME' | 'EXPENSE';
+  _sum?: { amount?: Prisma.Decimal | null };
+  _count?: true | { _all?: number };
+};
+
+function toTotals(sums: TypeSum[]): TransactionTotals {
+  const of = (type: TypeSum['type']) => sums.find((s) => s.type === type);
+  const count = (s: TypeSum | undefined) =>
+    s && typeof s._count === 'object' ? (s._count._all ?? 0) : 0;
+  const income = toDecimal(of('INCOME')?._sum?.amount);
+  const expenses = toDecimal(of('EXPENSE')?._sum?.amount);
+  return {
+    income: toMoney(income),
+    expenses: toMoney(expenses),
+    net: toMoney(income.minus(expenses)),
+    incomeCount: count(of('INCOME')),
+    expenseCount: count(of('EXPENSE')),
+  };
+}
 
 @Injectable()
 export class TransactionsService {
@@ -61,13 +87,13 @@ export class TransactionsService {
     return where;
   }
 
-  async list(userId: string, query: ListTransactionsQueryDto): Promise<Paginated<TransactionDto>> {
+  async list(userId: string, query: ListTransactionsQueryDto): Promise<TransactionList> {
     const where = await this.buildWhere(userId, query).catch((error) => {
       if (error instanceof DateRangeError) throw new BadRequestException(error.message);
       throw error;
     });
     const { page, pageSize, sortBy, sortOrder } = query;
-    const [total, rows] = await this.prisma.$transaction([
+    const [total, rows, sums] = await this.prisma.$transaction([
       this.prisma.transaction.count({ where }),
       this.prisma.transaction.findMany({
         where,
@@ -77,8 +103,20 @@ export class TransactionsService {
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
+      // Totals cover every matching row, not just this page.
+      this.prisma.transaction.groupBy({
+        by: ['type'],
+        where,
+        orderBy: { type: 'asc' },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
     ]);
-    return { data: rows.map(toTransactionDto), meta: paginationMeta(page, pageSize, total) };
+    return {
+      data: rows.map(toTransactionDto),
+      meta: paginationMeta(page, pageSize, total),
+      totals: toTotals(sums),
+    };
   }
 
   async findOne(userId: string, id: string): Promise<TransactionDto> {

@@ -43,6 +43,20 @@ export interface Paginated<T> {
   meta: PaginationMeta;
 }
 
+/** Sums over every transaction matching the filters (all pages, not just the current one). */
+export interface TransactionTotals {
+  income: Money;
+  expenses: Money;
+  /** income - expenses */
+  net: Money;
+  incomeCount: number;
+  expenseCount: number;
+}
+
+export interface TransactionList extends Paginated<Transaction> {
+  totals: TransactionTotals;
+}
+
 export interface User {
   id: string;
   email: string;
