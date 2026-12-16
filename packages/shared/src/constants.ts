@@ -23,6 +23,10 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 export const RECURRENCE_FREQUENCIES = ['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'] as const;
 export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
 
+/** PENDING occurrences wait for the user's approval before they become transactions. */
+export const RECURRING_EXECUTION_STATUSES = ['PENDING', 'APPROVED', 'SKIPPED'] as const;
+export type RecurringExecutionStatus = (typeof RECURRING_EXECUTION_STATUSES)[number];
+
 export const RECURRENCE_FREQUENCY_LABELS: Record<RecurrenceFrequency, string> = {
   DAILY: 'Daily',
   WEEKLY: 'Weekly',

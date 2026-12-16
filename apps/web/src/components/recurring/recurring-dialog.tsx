@@ -103,7 +103,7 @@ export function RecurringDialog({
           </DialogTitle>
           <DialogDescription>
             {tr(
-              'Transactions are created automatically on each due date. Past dates since the start are filled in right away.',
+              'On each due date the transaction waits for your approval before it is added. Past dates since the start are queued right away.',
             )}{' '}
           </DialogDescription>
         </DialogHeader>

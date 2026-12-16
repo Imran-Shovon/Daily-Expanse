@@ -93,8 +93,9 @@ export class AnalyticsService {
   }
 
   async summary(userId: string, query: DateRangeQueryDto): Promise<DashboardSummary> {
-    // Catch up recurring transactions that are due, so the dashboard is current even where no
-    // background scheduler runs (serverless). Idempotent and cheap when nothing is due.
+    // Queue due recurring occurrences for approval, so the approval list is current even where
+    // no background scheduler runs (serverless). They do not affect totals until approved.
+    // Idempotent and cheap when nothing is due.
     await this.recurring.processDueForUser(userId);
     const { today, range } = await this.resolveRange(userId, query);
 

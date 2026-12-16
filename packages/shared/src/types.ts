@@ -6,6 +6,7 @@ import type {
   RepaymentSource,
   PaymentMethod,
   RecurrenceFrequency,
+  RecurringExecutionStatus,
   ReportGranularity,
   SavingsEntryType,
   Theme,
@@ -133,7 +134,10 @@ export interface RecurringTransaction {
   lastRunDate: IsoDate | null;
   isActive: boolean;
   category: CategorySummary;
+  /** Occurrences approved into transactions. */
   executionCount: number;
+  /** Due occurrences waiting for the user's approval. */
+  pendingCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -141,8 +145,23 @@ export interface RecurringTransaction {
 export interface RecurringExecution {
   id: string;
   scheduledDate: IsoDate;
+  status: RecurringExecutionStatus;
   transactionId: string | null;
+  decidedAt: string | null;
   createdAt: string;
+}
+
+/** A due occurrence waiting for approval, with the schedule details it will be created from. */
+export interface PendingRecurringExecution {
+  id: string;
+  scheduledDate: IsoDate;
+  createdAt: string;
+  recurringTransactionId: string;
+  title: string;
+  amount: Money;
+  type: TransactionType;
+  paymentMethod: PaymentMethod;
+  category: CategorySummary;
 }
 
 export interface DateRange {

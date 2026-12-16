@@ -20,6 +20,7 @@ import { FormattedDate } from '@/components/common/formatted-date';
 import { Money } from '@/components/common/money';
 import { PageHeader } from '@/components/common/page-header';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/states';
+import { PendingApprovals } from '@/components/recurring/pending-approvals';
 import { describeFrequency, RecurringDialog } from '@/components/recurring/recurring-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -44,17 +45,19 @@ function ExecutionHistory({ id }: { id: string }) {
   const query = useRecurringExecutions(id);
   if (query.isLoading) return <Skeleton className="mx-5 mb-4 h-16" />;
   if (!query.data?.length)
-    return (
-      <p className="px-5 pb-4 text-sm text-muted-foreground">
-        {tr('No transactions generated yet.')}
-      </p>
-    );
+    return <p className="px-5 pb-4 text-sm text-muted-foreground">{tr('Nothing due yet.')}</p>;
   return (
     <ul className="mx-5 mb-4 grid gap-1.5 rounded-lg border bg-muted/30 p-3 text-sm sm:grid-cols-2">
       {query.data.map((e) => (
         <li key={e.id} className="flex items-center justify-between gap-3">
           <FormattedDate date={e.scheduledDate} className="tabular" />
-          {e.transactionId ? (
+          {e.status === 'PENDING' ? (
+            <Badge variant="warning" className="text-[11px]">
+              {tr('Waiting for approval')}
+            </Badge>
+          ) : e.status === 'SKIPPED' ? (
+            <span className="text-xs text-muted-foreground">{tr('Skipped')}</span>
+          ) : e.transactionId ? (
             <Link
               href={`/transactions/${e.transactionId}`}
               className="text-xs font-medium text-primary hover:underline"
@@ -101,6 +104,11 @@ function RecurringRow({
                 {tr('Paused')}
               </Badge>
             ) : null}
+            {item.pendingCount > 0 && (
+              <Badge variant="warning" className="shrink-0">
+                {tr('{count} pending', { count: item.pendingCount })}
+              </Badge>
+            )}
           </p>
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
             <Repeat className="size-3 shrink-0" aria-hidden />
@@ -170,7 +178,7 @@ function RecurringRow({
         aria-expanded={expanded}
       >
         <ChevronDown className={cn('size-3.5 transition-transform', expanded && 'rotate-180')} />
-        {number(item.executionCount)} {tr('generated')}{' '}
+        {number(item.executionCount)} {tr('approved')}{' '}
         {item.lastRunDate && (
           <>
             {' '}
@@ -200,7 +208,7 @@ export function RecurringView() {
         title={tr('Recurring transactions')}
         description={
           items.length > 0
-            ? tr('{count} active schedules. Due transactions are created automatically.', {
+            ? tr('{count} active schedules. Due transactions wait for your approval.', {
                 count: activeCount,
               })
             : tr('Automate rent, salary, subscriptions and other repeating items.')
@@ -212,6 +220,8 @@ export function RecurringView() {
         }
       />
 
+      <PendingApprovals />
+
       <Card>
         {query.isLoading ? (
           <LoadingSkeleton variant="list" rows={4} />
@@ -222,7 +232,7 @@ export function RecurringView() {
             icon={Repeat}
             title={tr('No recurring transactions')}
             description={tr(
-              'Set up a schedule once and we will add the transaction for you every day, week, month or year.',
+              'Set up a schedule once. Every day, week, month or year it comes due, you approve it and it is added to your transactions.',
             )}
             action={
               <Button onClick={() => setDialog({ open: true })}>
@@ -254,7 +264,7 @@ export function RecurringView() {
         onOpenChange={(o) => !o && setDeleting(null)}
         title={tr('Delete this schedule?')}
         description={tr(
-          'No more transactions will be created. Transactions it already generated are kept.',
+          'Nothing more will come due. Approved transactions are kept; occurrences waiting for approval are discarded.',
         )}
         onConfirm={() => remove.mutateAsync(deleting!.id)}
       />

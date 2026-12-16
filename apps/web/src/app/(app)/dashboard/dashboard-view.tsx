@@ -31,6 +31,7 @@ import {
 } from '@/components/dashboard/charts';
 import { SavingsCard } from '@/components/dashboard/savings-card';
 import { SummaryCard } from '@/components/dashboard/summary-card';
+import { PendingApprovalsBanner } from '@/components/recurring/pending-approvals';
 import { useQuickAdd } from '@/components/transactions/transaction-dialog';
 import { TransactionTable } from '@/components/transactions/transaction-table';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,8 @@ export function DashboardView() {
         })}
         actions={<DateRangeFilter value={range} onChange={setRange} />}
       />
+
+      <PendingApprovalsBanner />
 
       {summary.isError ? (
         <Card>

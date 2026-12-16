@@ -387,7 +387,7 @@ describe('Budgets, dashboard, reports & recurring (e2e)', () => {
       service = app.get(RecurringService);
     });
 
-    it('generates past-due occurrences on creation and never duplicates them', async () => {
+    it('queues past-due occurrences for approval without creating transactions', async () => {
       const today = todayInTimeZone('UTC');
       const start = new Date(
         Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10) - 4),
@@ -406,34 +406,112 @@ describe('Budgets, dashboard, reports & recurring (e2e)', () => {
           startDate: start,
         })
         .expect(201);
-      expect(res.body).toMatchObject({ executionCount: 5, lastRunDate: today, isActive: true });
+      expect(res.body).toMatchObject({
+        executionCount: 0,
+        pendingCount: 5,
+        lastRunDate: today,
+        isActive: true,
+      });
 
-      const count = () =>
+      const transactions = () =>
         prisma.transaction.count({ where: { recurringTransactionId: res.body.id } });
-      expect(await count()).toBe(5);
+      const executions = () =>
+        prisma.recurringExecution.count({ where: { recurringTransactionId: res.body.id } });
+      // Nothing reaches transactions (and so the dashboard) until the user approves.
+      expect(await transactions()).toBe(0);
+      expect(await executions()).toBe(5);
 
-      // Re-running (including concurrently) must not create duplicates.
+      // Re-running (including concurrently) must not queue duplicates.
       await Promise.all([
         service.processSchedule(res.body.id, today),
         service.processSchedule(res.body.id, today),
         service.processAllDue(),
       ]);
       await http.post(`${API}/recurring-transactions/process`).set(user.auth).expect(200);
-      expect(await count()).toBe(5);
+      expect(await executions()).toBe(5);
 
-      // Even if the pointer is rewound, the unique execution record blocks duplicates.
+      const pending = await http
+        .get(`${API}/recurring-transactions/pending`)
+        .set(user.auth)
+        .expect(200);
+      expect(pending.body).toHaveLength(5);
+      expect(pending.body[0]).toMatchObject({
+        scheduledDate: start,
+        title: 'Daily coffee',
+        amount: '3.50',
+        recurringTransactionId: res.body.id,
+      });
+      const [first, second] = pending.body as { id: string; scheduledDate: string }[];
+
+      // Approve with an adjusted amount: creates exactly one transaction on the scheduled date.
+      const approved = await http
+        .post(`${API}/recurring-transactions/executions/${first.id}/approve`)
+        .set(user.auth)
+        .send({ amount: '4.00' })
+        .expect(200);
+      expect(approved.body).toMatchObject({
+        amount: '4.00',
+        date: first.scheduledDate,
+        recurringTransactionId: res.body.id,
+      });
+      expect(await transactions()).toBe(1);
+      await http
+        .post(`${API}/recurring-transactions/executions/${first.id}/approve`)
+        .set(user.auth)
+        .send({})
+        .expect(409);
+
+      // Skipping never creates a transaction, and only works once.
+      await http
+        .post(`${API}/recurring-transactions/executions/${second.id}/skip`)
+        .set(user.auth)
+        .expect(204);
+      await http
+        .post(`${API}/recurring-transactions/executions/${second.id}/skip`)
+        .set(user.auth)
+        .expect(409);
+      expect(await transactions()).toBe(1);
+
+      // Other users cannot see or act on the occurrence.
+      const other = await registerUser(app);
+      await http
+        .post(`${API}/recurring-transactions/executions/${pending.body[2].id}/approve`)
+        .set(other.auth)
+        .send({})
+        .expect(404);
+      expect(
+        (await http.get(`${API}/recurring-transactions/pending`).set(other.auth)).body,
+      ).toEqual([]);
+
+      // Rewinding the pointer never re-queues approved or skipped occurrences.
       await prisma.recurringTransaction.update({
         where: { id: res.body.id },
         data: { nextRunDate: new Date(`${start}T00:00:00Z`) },
       });
       await service.processSchedule(res.body.id, today);
-      expect(await count()).toBe(5);
+      expect(await executions()).toBe(5);
+
+      const all = await http
+        .post(`${API}/recurring-transactions/${res.body.id}/approve-all`)
+        .set(user.auth)
+        .expect(200);
+      expect(all.body).toEqual({ approved: 3 });
+      expect(await transactions()).toBe(4);
+
+      const schedule = await http
+        .get(`${API}/recurring-transactions/${res.body.id}`)
+        .set(user.auth)
+        .expect(200);
+      expect(schedule.body).toMatchObject({ executionCount: 4, pendingCount: 0 });
 
       const history = await http
         .get(`${API}/recurring-transactions/${res.body.id}/executions`)
         .set(user.auth)
         .expect(200);
       expect(history.body).toHaveLength(5);
+      const statuses = (history.body as { status: string }[]).map((e) => e.status);
+      expect(statuses.filter((s) => s === 'APPROVED')).toHaveLength(4);
+      expect(statuses.filter((s) => s === 'SKIPPED')).toHaveLength(1);
     });
 
     it('pauses and resumes, skipping occurrences missed while paused', async () => {
@@ -504,13 +582,13 @@ describe('Budgets, dashboard, reports & recurring (e2e)', () => {
         .expect(404);
     });
 
-    it('keeps generated transactions when a schedule is deleted', async () => {
+    it('keeps approved transactions when a schedule is deleted', async () => {
       const list = await http.get(`${API}/recurring-transactions`).set(user.auth).expect(200);
       const coffee = list.body.find((r: { title: string }) => r.title === 'Daily coffee');
       await http.delete(`${API}/recurring-transactions/${coffee.id}`).set(user.auth).expect(204);
       expect(
         await prisma.transaction.count({ where: { userId: user.user.id, title: 'Daily coffee' } }),
-      ).toBe(5);
+      ).toBe(4);
     });
   });
 });

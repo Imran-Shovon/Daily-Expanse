@@ -12,6 +12,7 @@ import type {
   LoansOverview,
   Paginated,
   PaymentMethod,
+  PendingRecurringExecution,
   RecurrenceFrequency,
   RecurringExecution,
   RecurringTransaction,
@@ -232,7 +233,25 @@ export const recurringApi = {
     }),
   remove: (id: string) =>
     api<void>(`/recurring-transactions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  pending: () => api<PendingRecurringExecution[]>('/recurring-transactions/pending'),
+  approve: (executionId: string, body: ApproveOccurrenceInput = {}) =>
+    api<Transaction>(
+      `/recurring-transactions/executions/${encodeURIComponent(executionId)}/approve`,
+      { method: 'POST', body },
+    ),
+  skip: (executionId: string) =>
+    api<void>(`/recurring-transactions/executions/${encodeURIComponent(executionId)}/skip`, {
+      method: 'POST',
+    }),
+  approveAll: () =>
+    api<{ approved: number }>('/recurring-transactions/pending/approve-all', { method: 'POST' }),
 };
+
+/** Adjustments when approving a pending occurrence; omitted fields use the schedule's. */
+export interface ApproveOccurrenceInput {
+  amount?: string;
+  date?: string;
+}
 
 /* Loans ------------------------------------------------------------------ */
 

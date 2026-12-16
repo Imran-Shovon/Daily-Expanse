@@ -74,16 +74,16 @@ export const bangla: Record<string, string> = {
   'Every {v0} {v1}': 'প্রতি {v0} {v1}',
   'Pause {v0}': '{v0} বিরত রাখুন',
   'Resume {v0}': '{v0} চালু করুন',
-  '{count} active schedules. Due transactions are created automatically.':
-    '{count}টি সক্রিয় সময়সূচি। নির্ধারিত লেনদেন স্বয়ংক্রিয়ভাবে তৈরি হয়।',
+  '{count} active schedules. Due transactions wait for your approval.':
+    '{count}টি সক্রিয় সময়সূচি। নির্ধারিত লেনদেন আপনার অনুমোদনের অপেক্ষায় থাকে।',
   'Downloaded {v0}': '{v0} ডাউনলোড হয়েছে',
   'Saved {v0} in total across this range': 'এই সময়ে মোট {v0} সঞ্চয় হয়েছে',
   '{count} transactions': '{count}টি লেনদেন',
   '{count} transaction': '{count}টি লেনদেন',
   '{type} "{title}" added': '{type} "{title}" যোগ হয়েছে',
   'Category "{name}" saved': 'বিভাগ "{name}" সংরক্ষণ হয়েছে',
-  'Schedule saved · {count} transaction(s) generated':
-    'সময়সূচি সংরক্ষণ হয়েছে · {count}টি লেনদেন তৈরি হয়েছে',
+  'Schedule saved · {count} waiting for approval':
+    'সময়সূচি সংরক্ষণ হয়েছে · {count}টি অনুমোদনের অপেক্ষায়',
   '"{title}" resumed': '"{title}" চালু হয়েছে',
   '"{title}" paused': '"{title}" বিরত আছে',
   '{period} budget': '{period} বাজেট',
@@ -335,29 +335,29 @@ export const bangla: Record<string, string> = {
   'New schedule': 'নতুন সময়সূচি',
   'No recurring transactions': 'কোনো পুনরাবৃত্ত লেনদেন নেই',
   'Create a schedule': 'সময়সূচি তৈরি করুন',
-  'Set up a schedule once and we will add the transaction for you every day, week, month or year.':
-    'একবার সময়সূচি তৈরি করুন। প্রতিদিন, সপ্তাহ, মাস বা বছর অনুযায়ী লেনদেন স্বয়ংক্রিয়ভাবে যোগ হবে।',
+  'Set up a schedule once. Every day, week, month or year it comes due, you approve it and it is added to your transactions.':
+    'একবার সময়সূচি তৈরি করুন। প্রতিদিন, সপ্তাহ, মাস বা বছর নির্ধারিত সময় এলে আপনি অনুমোদন করলেই তা লেনদেনে যোগ হবে।',
   Finished: 'সম্পন্ন',
   Paused: 'বিরত',
   'No upcoming runs': 'পরবর্তী কোনো কার্যক্রম নেই',
   'Hide history': 'ইতিহাস লুকান',
   'Show history': 'ইতিহাস দেখুন',
-  generated: 'তৈরি হয়েছে',
+  approved: 'অনুমোদিত',
   '· last on': '· সর্বশেষ',
   '· until': '· শেষ',
-  'No transactions generated yet.': 'এখনো কোনো লেনদেন তৈরি হয়নি।',
+  'Nothing due yet.': 'এখনো কিছু নির্ধারিত হয়নি।',
   'View transaction': 'লেনদেন দেখুন',
   'Delete this schedule?': 'এই সময়সূচি মুছে ফেলবেন?',
-  'No more transactions will be created. Transactions it already generated are kept.':
-    'নতুন কোনো লেনদেন তৈরি হবে না। আগে তৈরি করা লেনদেনগুলো রাখা হবে।',
+  'Nothing more will come due. Approved transactions are kept; occurrences waiting for approval are discarded.':
+    'আর কিছু নির্ধারিত হবে না। অনুমোদিত লেনদেনগুলো রাখা হবে; অনুমোদনের অপেক্ষায় থাকাগুলো বাদ যাবে।',
   'Edit recurring transaction': 'পুনরাবৃত্ত লেনদেন সম্পাদনা',
   'New recurring transaction': 'নতুন পুনরাবৃত্ত লেনদেন',
   'Create schedule': 'সময়সূচি তৈরি করুন',
   Repeats: 'পুনরাবৃত্তি',
   Frequency: 'পুনরাবৃত্তির ধরন',
   Interval: 'ব্যবধান',
-  'Transactions are created automatically on each due date. Past dates since the start are filled in right away.':
-    'নির্ধারিত তারিখে লেনদেন স্বয়ংক্রিয়ভাবে তৈরি হয়। শুরুর তারিখ থেকে আগের বকেয়া লেনদেনগুলো সঙ্গে সঙ্গে যোগ হয়।',
+  'On each due date the transaction waits for your approval before it is added. Past dates since the start are queued right away.':
+    'প্রতিটি নির্ধারিত তারিখে লেনদেনটি যোগ হওয়ার আগে আপনার অনুমোদনের অপেক্ষায় থাকে। শুরুর তারিখ থেকে আগের বকেয়াগুলো সঙ্গে সঙ্গে তালিকায় আসে।',
   'Manage your profile, preferences and security.': 'প্রোফাইল, পছন্দ ও নিরাপত্তা পরিচালনা করুন।',
   Profile: 'প্রোফাইল',
   'Your name and the email you sign in with.': 'আপনার নাম ও সাইন ইনের ইমেইল।',
@@ -722,4 +722,32 @@ export const bangla: Record<string, string> = {
     '“{name}” এর কাছ থেকে নেওয়া ঋণ, এর সব পরিশোধ এবং সেই পরিশোধগুলোর জন্য লেখা খরচ ও সঞ্চয় উত্তোলন স্থায়ীভাবে মুছে ফেলা হবে।',
   '{v0} will be added back to what you owe {name}. Any expense, savings withdrawal or new loan it recorded is removed too.':
     '{name} এর কাছে আপনার বাকির সাথে {v0} আবার যোগ হবে। এর জন্য লেখা খরচ, সঞ্চয় উত্তোলন বা নতুন ঋণও মুছে যাবে।',
+  'Waiting for approval': 'অনুমোদনের অপেক্ষায়',
+  'These are due but not added yet. Approve them to add them to your transactions and dashboard.':
+    'এগুলোর সময় হয়েছে কিন্তু এখনো যোগ হয়নি। অনুমোদন করলে লেনদেন ও ড্যাশবোর্ডে যোগ হবে।',
+  'Approve all': 'সব অনুমোদন করুন',
+  Approve: 'অনুমোদন করুন',
+  'Approve {v0}': '{v0} অনুমোদন করুন',
+  Skip: 'বাদ দিন',
+  'Skip {v0}': '{v0} বাদ দিন',
+  Skipped: 'বাদ দেওয়া হয়েছে',
+  Adjust: 'পরিবর্তন',
+  'Adjust and approve': 'পরিবর্তন করে অনুমোদন',
+  'Adjust and approve {v0}': '{v0} পরিবর্তন করে অনুমোদন করুন',
+  'Only this occurrence changes; the schedule stays the same.':
+    'শুধু এই বারের জন্য পরিবর্তন হবে; সময়সূচি একই থাকবে।',
+  Due: 'নির্ধারিত',
+  Review: 'দেখুন',
+  '{count} pending': '{count}টি অপেক্ষমাণ',
+  '{count} recurring transaction is waiting for your approval':
+    '{count}টি পুনরাবৃত্ত লেনদেন আপনার অনুমোদনের অপেক্ষায়',
+  '{count} recurring transactions are waiting for your approval':
+    '{count}টি পুনরাবৃত্ত লেনদেন আপনার অনুমোদনের অপেক্ষায়',
+  'Approved · added to transactions': 'অনুমোদিত · লেনদেনে যোগ হয়েছে',
+  '{count} approved · added to transactions': '{count}টি অনুমোদিত · লেনদেনে যোগ হয়েছে',
+  'Could not approve': 'অনুমোদন করা যায়নি',
+  'Could not skip': 'বাদ দেওয়া যায়নি',
+  'Occurrence not found': 'এই লেনদেনটি পাওয়া যায়নি',
+  'This occurrence has already been approved or skipped':
+    'এটি আগেই অনুমোদন করা বা বাদ দেওয়া হয়েছে',
 };

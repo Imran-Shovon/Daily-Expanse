@@ -20,6 +20,7 @@ import {
   reportsApi,
   savingsApi,
   transactionsApi,
+  type ApproveOccurrenceInput,
   type BudgetInput,
   type CategoryInput,
   type LoanInput,
@@ -48,6 +49,7 @@ export const queryKeys = {
     ['reports', 'income-expenses', r, g ?? 'auto'] as const,
   recurring: () => ['recurring'] as const,
   recurringExecutions: (id: string) => ['recurring', id, 'executions'] as const,
+  recurringPending: () => ['recurring', 'pending'] as const,
   loans: () => ['loans'] as const,
   savings: () => ['savings', 'summary'] as const,
   savingsHistory: (filters: SavingsHistoryFilters) => ['savings', 'history', filters] as const,
@@ -264,6 +266,37 @@ export function useRecurringExecutions(id: string | null) {
   });
 }
 
+/** Recurring occurrences that are due and waiting for the user's approval. */
+export function usePendingRecurring() {
+  return useQuery({
+    queryKey: queryKeys.recurringPending(),
+    queryFn: () => recurringApi.pending(),
+  });
+}
+
+export function useApproveOccurrence() {
+  return useFinancialMutation(
+    ({ id, input }: { id: string; input?: ApproveOccurrenceInput }) =>
+      recurringApi.approve(id, input),
+    { success: 'Approved · added to transactions', error: 'Could not approve' },
+  );
+}
+
+export function useSkipOccurrence() {
+  return useFinancialMutation((id: string) => recurringApi.skip(id), {
+    success: 'Skipped',
+    error: 'Could not skip',
+  });
+}
+
+export function useApproveAllOccurrences() {
+  const { t: tr } = useLanguage();
+  return useFinancialMutation(() => recurringApi.approveAll(), {
+    success: (r) => tr('{count} approved · added to transactions', { count: r.approved }),
+    error: 'Could not approve',
+  });
+}
+
 export function useSaveRecurring() {
   const { t: tr } = useLanguage();
   return useFinancialMutation(
@@ -271,8 +304,8 @@ export function useSaveRecurring() {
       id ? recurringApi.update(id, input) : recurringApi.create(input),
     {
       success: (r) =>
-        r.executionCount > 0
-          ? tr('Schedule saved · {count} transaction(s) generated', { count: r.executionCount })
+        r.pendingCount > 0
+          ? tr('Schedule saved · {count} waiting for approval', { count: r.pendingCount })
           : 'Schedule saved',
       error: 'Could not save schedule',
     },

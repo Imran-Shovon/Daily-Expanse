@@ -98,7 +98,7 @@ The app deploys to Vercel as **one project with two [Services](https://vercel.co
 - `api`: a Node.js function (`apps/server/api/index.js`) that serves the compiled NestJS app (`apps/api/src/serverless.ts`) for `/api/v1/*` and `/api/docs`. The API is built with `nest build`, which keeps the decorator metadata Nest needs. A wrapper package is used so Vercel doesn't apply its NestJS preset, which can't follow pnpm's linked `node_modules`.
 - Both share one domain, so the refresh cookie stays first-party.
 - The build runs `prisma migrate deploy` against `DATABASE_URL_UNPOOLED`.
-- A daily Vercel Cron calls `GET /api/v1/internal/cron/recurring` with `Authorization: Bearer $CRON_SECRET`. Due recurring transactions are also processed when a user opens the dashboard. Set `RECURRING_SCHEDULER_ENABLED=false` on Vercel, since serverless functions can't run the in-process scheduler.
+- A daily Vercel Cron calls `GET /api/v1/internal/cron/recurring` with `Authorization: Bearer $CRON_SECRET`. Due recurring occurrences are also queued for approval when a user opens the dashboard or the recurring page. Set `RECURRING_SCHEDULER_ENABLED=false` on Vercel, since serverless functions can't run the in-process scheduler.
 
 Required project environment variables: `DATABASE_URL` and `DATABASE_URL_UNPOOLED` (injected by the Neon Marketplace integration), `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CRON_SECRET`, `COOKIE_SECURE=true`, `RECURRING_SCHEDULER_ENABLED=false`, `WEB_URL` and `API_URL` (the production URL), and `ENABLE_EXPERIMENTAL_COREPACK=1` (to use the pnpm version from `packageManager`).
 
@@ -148,7 +148,7 @@ All routes are under `/api/v1` and documented in Swagger at `/api/docs` (click *
 - **Budgets**: `GET | POST budgets` (`?date=` picks the period), `PATCH | DELETE budgets/:id`
 - **Dashboard**: `GET dashboard/summary | spending-trends | category-breakdown`
 - **Reports**: `GET reports/transactions | income-expenses | export` (CSV)
-- **Recurring**: `GET | POST recurring-transactions`, `GET | PATCH | DELETE recurring-transactions/:id`, `POST :id/pause | :id/resume`, `GET :id/executions`, `POST recurring-transactions/process`
+- **Recurring**: `GET | POST recurring-transactions`, `GET | PATCH | DELETE recurring-transactions/:id`, `POST :id/pause | :id/resume`, `GET :id/executions`, `POST recurring-transactions/process`, `GET recurring-transactions/pending`, `POST executions/:executionId/approve | executions/:executionId/skip`, `POST pending/approve-all | :id/approve-all`
 - **Health**: `GET health`
 
 Date-range parameters: `range=today|this_week|this_month|last_month|this_year`, or `from=YYYY-MM-DD&to=YYYY-MM-DD`. If omitted, the user's default range applies. Errors always look like `{ statusCode, error, message, details?, path, timestamp }`.
@@ -177,7 +177,7 @@ Date-range parameters: `range=today|this_week|this_month|last_month|this_year`, 
 - Request logs contain only method, path, status and duration. Prisma query logging is off.
 - CSV exports neutralise spreadsheet formulas (cells starting with `= + - @`).
 
-**Recurring transactions.** Each generated occurrence inserts a `RecurringExecution` row, unique on `(recurringTransactionId, scheduledDate)`, in the same database transaction as the new `Transaction`. Retries, overlapping cron runs or several API replicas therefore can't create duplicates; the integration tests check this, including concurrent runs. The scheduler runs every 10 minutes and at startup, and catches up on missed dates (up to 500 per schedule per run). Monthly schedules on the 31st clamp to the month's end without drifting. Resuming a paused schedule skips the dates missed while it was paused. Deleting a schedule keeps the transactions it already created.
+**Recurring transactions.** When an occurrence comes due, the scheduler inserts a `PENDING` `RecurringExecution` row, unique on `(recurringTransactionId, scheduledDate)`, and creates no transaction. The user then approves it (optionally adjusting the amount or date), which creates the `Transaction` in the same database transaction that marks the row `APPROVED`, or skips it (`SKIPPED`). Pending and skipped occurrences never count towards transactions, the dashboard, budgets or reports. Retries, overlapping cron runs or several API replicas can't queue duplicates, an occurrence can't be approved twice, and approved or skipped occurrences are never queued again; the integration tests check this, including concurrent runs. The scheduler runs every 10 minutes and at startup, and catches up on missed dates (up to 500 per schedule per run). Monthly schedules on the 31st clamp to the month's end without drifting. Resuming a paused schedule skips the dates missed while it was paused. Deleting a schedule keeps the transactions it already created and discards occurrences still waiting for approval.
 
 **Categories.** 12 expense and 6 income categories are seeded per user at registration. A category still used by transactions or schedules can only be deleted with `reassignTo`, which moves them atomically. The type of a category in use can't be changed, and a transaction's category must match its type.
 
@@ -189,7 +189,7 @@ pnpm test:e2e    # 48 API integration tests (needs `pnpm db:up`)
 ```
 
 - **Unit**: date math and time zones, preset ranges, money rounding and float safety, totals, savings rate, budget thresholds and period anchoring, trend bucketing (no double counting), recurrence (month-end, intervals, end dates), CSV escaping, web formatters.
-- **Integration** (full Nest app + PostgreSQL): registration, login, guards, refresh rotation and reuse detection, CSRF header, logout, password reset (including expiry and single use), profile, password change, account deletion; transaction CRUD, validation, pagination, filters, search, sorting and inclusive date boundaries; **data isolation** between users; category rules and reassignment; budget usage, warnings and overlap prevention; dashboard summaries, breakdowns and trends; report totals; CSV export; recurring generation and **duplicate prevention under concurrency**.
+- **Integration** (full Nest app + PostgreSQL): registration, login, guards, refresh rotation and reuse detection, CSRF header, logout, password reset (including expiry and single use), profile, password change, account deletion; transaction CRUD, validation, pagination, filters, search, sorting and inclusive date boundaries; **data isolation** between users; category rules and reassignment; budget usage, warnings and overlap prevention; dashboard summaries, breakdowns and trends; report totals; CSV export; recurring approval flow (approve, adjust, skip, approve all) and **duplicate prevention under concurrency**.
 
 ## Known limitations
 

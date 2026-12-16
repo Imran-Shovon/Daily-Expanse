@@ -93,6 +93,20 @@ export class CreateRecurringDto {
   endDate?: string | null;
 }
 
+/** Optional adjustments when approving a pending occurrence; defaults come from the schedule. */
+export class ApproveExecutionDto {
+  @ApiPropertyOptional({ example: '15.99', description: 'Defaults to the schedule amount' })
+  @IsOptional()
+  @MoneyTransform()
+  @IsMoney()
+  amount?: string;
+
+  @ApiPropertyOptional({ example: '2026-10-01', description: 'Defaults to the scheduled date' })
+  @IsOptional()
+  @IsPlainDate()
+  date?: string;
+}
+
 export class UpdateRecurringDto extends PartialType(CreateRecurringDto) {
   @ApiPropertyOptional({ description: 'Pause (false) or resume (true) the schedule' })
   @IsOptional()

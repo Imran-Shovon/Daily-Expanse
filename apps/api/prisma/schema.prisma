@@ -38,6 +38,14 @@ enum RecurrenceFrequency {
   YEARLY
 }
 
+/// PENDING occurrences are waiting for the user to approve them; only APPROVED ones have a
+/// transaction, so pending or skipped occurrences never affect balances or reports.
+enum RecurringExecutionStatus {
+  PENDING
+  APPROVED
+  SKIPPED
+}
+
 enum LoanDirection {
   BORROWED
   LENT
@@ -225,20 +233,25 @@ model RecurringTransaction {
   @@map("recurring_transactions")
 }
 
-/// One row per generated occurrence. The unique constraint on
+/// One row per due occurrence. The scheduler creates it as PENDING; the transaction is only
+/// created when the user approves it. The unique constraint on
 /// (recurringTransactionId, scheduledDate) makes processing idempotent: an occurrence can
-/// never produce two transactions, even if two workers run concurrently.
+/// never be queued twice, even if two workers run concurrently.
 model RecurringExecution {
-  id                     String   @id @default(cuid())
+  id                     String                   @id @default(cuid())
   recurringTransactionId String
-  scheduledDate          DateTime @db.Date
-  transactionId          String?  @unique
-  createdAt              DateTime @default(now())
+  scheduledDate          DateTime                 @db.Date
+  status                 RecurringExecutionStatus @default(PENDING)
+  transactionId          String?                  @unique
+  /// When the user approved or skipped the occurrence.
+  decidedAt              DateTime?
+  createdAt              DateTime                 @default(now())
 
   recurringTransaction RecurringTransaction @relation(fields: [recurringTransactionId], references: [id], onDelete: Cascade)
   transaction          Transaction?         @relation(fields: [transactionId], references: [id], onDelete: SetNull)
 
   @@unique([recurringTransactionId, scheduledDate])
+  @@index([status])
   @@map("recurring_executions")
 }
 

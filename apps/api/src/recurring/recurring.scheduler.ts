@@ -31,10 +31,10 @@ export class RecurringScheduler implements OnApplicationBootstrap {
     if (!this.enabled || this.running) return;
     this.running = true;
     try {
-      const { schedules, created } = await this.recurring.processAllDue();
+      const { schedules, queued } = await this.recurring.processAllDue();
       if (schedules > 0) {
         this.logger.log(
-          `Processed ${schedules} due schedule(s), created ${created} transaction(s)`,
+          `Processed ${schedules} due schedule(s), queued ${queued} occurrence(s) for approval`,
         );
       }
     } catch (error) {
